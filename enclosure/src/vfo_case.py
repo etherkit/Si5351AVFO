@@ -10,6 +10,7 @@ Drawing coordinates (x, y_down) from Si5351AVFO_outline.pdf are converted with P
 Parts: front shell (panel + walls + bosses), back cover (plate + standoffs + tabs).
 Screws: 4x M3x12 countersunk (ISO 10642 / DIN 7991) from the back, through
 cover standoff + plated PCB hole into the front boss (heat-set insert or self-tap).
+rev6: cover standoffs shortened by 1.0 mm (top at STANDOFF_TOP = -1.0). Front shell unchanged.
 """
 import os, sys, math
 import cadquery as cq
@@ -20,12 +21,15 @@ WALL       = 2.2    # side wall thickness
 PANEL_T    = 2.0    # front panel thickness
 PANEL_OUT  = 11.5   # Z of panel outer face (button plunger top is 12.6 -> 1.1 proud)
 BOTTOM_GAP = 4.0    # PCB bottom -> back cover inner face (THT pin tails, EC11 legs)
+STANDOFF_TOP = -1.0  # rev6: cover standoff top (was 0.0 / PCB bottom); 1 mm air gap under the PCB
 COVER_T    = 2.0    # back cover plate thickness
 RIM_GAP    = 0.1    # shell rim stops short of cover so screws clamp the PCB
 FIT        = 0.4    # general clearance around parts through openings
-BOSS_OD    = 6.8    # front boss / rear standoff OD (PCB pad is 6.4)
-FASTENER   = "insert"   # "insert" (M3 x 5.7 heat-set, hole 4.0) or "selftap" (hole 2.6)
-INSERT_D, INSERT_L = 4.0, 6.0
+BOSS_OD    = 6.8    # rear (cover) standoff OD (PCB pad is 6.4) - unchanged in rev5
+FRONT_BOSS_OD = 10.3   # rev5: front insert boss OD -> (10.3-4.33)/2 = ~3.0 mm wall (was 6.8 / 1.4 mm)
+BOSS_FILLET = 2.5      # rev5: 45deg conical fillet where the boss meets the panel (OD 10.3 -> 15.3)
+FASTENER   = "insert"   # "insert" (Hangtite HLTI-M3-001 M3x5x4, hole 4.33) or "selftap" (hole 2.6)
+INSERT_D, INSERT_L = 4.33, 6.0   # rev5: maker spec 4.31-4.35, >=5.0 deep blind (was 4.0)
 SELFTAP_D, SELFTAP_L = 2.6, 7.5
 OLED_PINS  = "trimmed"     # "pocket" = clearance pocket over untrimmed DS1 header pins, "trimmed" = solid panel (pins cut to <= Z 9.1)
 USBC_RELIEF = "full"    # "pocket" = 0.8 mm wall in front of receptacle + overmold pocket, "full" = overmold-size opening through the wall
@@ -105,7 +109,18 @@ def front_shell():
     s = s.cut(rbox(IN_W, IN_H, R_IN, Z_RIM - 1, Z_PIN))
     hole_d, hole_l = (INSERT_D, INSERT_L) if FASTENER == "insert" else (SELFTAP_D, SELFTAP_L)
     for x, yd in HOLES:   # bosses clamp the PCB top around the plated holes
-        s = s.union(cyl(x, yd, BOSS_OD, PCB_T, Z_PIN + 0.01))
+        s = s.union(cyl(x, yd, FRONT_BOSS_OD, PCB_T, Z_PIN + 0.01))
+        # rev5: corner web - fill the quadrant between boss and the two adjacent walls
+        xe = -CLR - 0.2 if x < BOARD_W/2 else BOARD_W + CLR + 0.2
+        ye = -CLR - 0.2 if yd < BOARD_H/2 else BOARD_H + CLR + 0.2
+        s = s.union(dbox(min(x, xe), min(yd, ye), max(x, xe), max(yd, ye), PCB_T, Z_PIN + 0.01)
+                    .intersect(rbox(IN_W + 0.2, IN_H + 0.2, R_IN, PCB_T, Z_PIN + 0.02)))
+        # rev5: 45deg fillet cone into the panel
+        s = s.union(cone(x, yd, FRONT_BOSS_OD, Z_PIN - BOSS_FILLET, FRONT_BOSS_OD + 2*BOSS_FILLET, Z_PIN + 0.01)
+                    .intersect(rbox(IN_W + 0.2, IN_H + 0.2, R_IN, PCB_T, Z_PIN + 0.02)))
+        # rev5: relieve the boss/fillet locally around the SH1 shield-fence keep-out (x51-93, yd6.5-40, z<=7.6) + 0.3
+        s = s.cut(dbox(51 - 0.3, 6.5 - 0.3, 93 + 0.3, 40 + 0.3, PCB_T - 0.1, 7.6 + 0.3)
+                  .intersect(cyl(x, yd, FRONT_BOSS_OD + 2*BOSS_FILLET + 1, PCB_T - 0.2, Z_PIN)))
         s = s.cut(cyl(x, yd, hole_d, PCB_T - 0.1, PCB_T + hole_l))
     # OLED: glass frame lip (stops just above glass, outside the active window)
     wx0, wy0, wx1, wy1 = (OLED_ACTIVE[0]-OLED_WIN_MARGIN, OLED_ACTIVE[1]-OLED_WIN_MARGIN,
@@ -221,7 +236,7 @@ def back_cover():
     lip = lip.cut(box(-5, -6, 105, 5, Z_COVER_IN - 1, Z_COVER_IN + 2))      # no lip along the connector wall
     c = c.union(lip)
     for x, yd in HOLES:
-        c = c.union(cyl(x, yd, BOSS_OD, Z_COVER_IN - 0.01, 0.0))
+        c = c.union(cyl(x, yd, BOSS_OD, Z_COVER_IN - 0.01, STANDOFF_TOP))
         c = c.cut(cyl(x, yd, 3.4, Z_COVER_OUT - 1, 1))
         c = c.cut(cone(x, yd, 6.6, Z_COVER_OUT - 0.01, 3.4, Z_COVER_OUT + 1.6))   # 90deg countersink
     # tabs closing the rim side of the wall notches
