@@ -16,7 +16,7 @@ for n, p in parts:
     cq.exporters.export(p, f"_{n}_asm.stl", tolerance=0.01, angularTolerance=0.1)
 B, F, C = pv.read("board.stl"), pv.read("_front_asm.stl"), pv.read("_cover_asm.stl")
 I = pv.read("_inlay_asm.stl") if os.path.exists("_inlay_asm.stl") and V.PANEL_GRAPHICS == "inlay" else None
-BODY, INK, BOARD, COVER = "#1c1c1c", "#ffffff", "#2e7d32", "#3a3a3a"
+BODY, INK, BOARD, COVER = "#1c1c1c", "#ffffff", "#1f4fbf", "#3a3a3a"
 def front_meshes(dz=0, op=1):
     m = [(F.translate((0, 0, dz)), BODY, op)]
     if I is not None: m.append((I.translate((0, 0, dz)), INK, 1))

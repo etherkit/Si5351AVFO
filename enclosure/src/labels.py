@@ -8,7 +8,7 @@ import cadquery as cq
 from shapely.geometry import shape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT = os.path.join(HERE, "..", "fonts", "Barlow-Bold.ttf")   # main panel face (SIL OFL, see ../fonts/OFL.txt)
+FONT = os.path.join(HERE, "..", "fonts", "Barlow-Bold.ttf")   # main panel face (was FiraCode-Bold; see labels_rev_firamain.py)
 FONT_CLK = os.path.join(HERE, "..", "fonts", "BarlowSemiCondensed-Bold.ttf")  # condensed face for the tight CLK0/1/2 row only
 TEXT_DEPTH = 0.5          # deboss depth into the 2.0 mm panel (overridden in inlay mode)
 INLAY_DEPTH = 0.60        # inlay mode: 0.20 first layer + 2 x 0.20 (rev2 adhesion)
